@@ -64,3 +64,12 @@ def test_publish_and_remove(schematic, jar, tmp_path, monkeypatch, capsys):
     assert (e['slug'], e['name'], e['at'], e['blocks'], e['size']) == ('my-farm', 'My farm', [1, -2, 3], 5, [2, 7, 2])
     assert (tmp_path / 'site/app.js').exists() and (tmp_path / 'site/data/my-farm.litematic').read_bytes() == schematic.read_bytes()
     main(['remove', 'my-farm']); assert not list((tmp_path / 'site/data').glob('my-farm*'))
+
+
+def test_dig_outline(schematic, jar, tmp_path, monkeypatch):
+    import schem.__main__ as m
+    monkeypatch.setattr(m, 'SITE', tmp_path / 'site'); monkeypatch.setattr(m, 'CONF', tmp_path / 'none.json')
+    f = tmp_path / 'dig.json'; f.write_text(json.dumps([{'name': 'Room', 'boxes': [[-7, 38, 5, -10, 36, 2]]}])); base = ['publish', str(schematic), '--jar', str(jar), '--dig', str(f)]
+    with pytest.raises(SystemExit): main(base)                                  # a hole needs a place in the world
+    main(base + ['--at', '-10', '30', '0'])
+    assert json.loads((tmp_path / 'site/data/my-farm.json').read_text())['dig'] == [{'name': 'Room', 'boxes': [[0, 6, 2, 3, 8, 5]]}]
